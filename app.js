@@ -1,6 +1,5 @@
-// IMPORTANT: Replace this with your actual API domain when deploying to Cloudflare
-// e.g. const API_BASE_URL = 'https://api.yourdomain.com';
-const API_BASE_URL = 'https://payusdt8.com'; // Leave empty if hosting on same origin for testing
+
+const API_BASE_URL = 'https://u.payusdt8.com'; // Leave empty if hosting on same origin for testing
 
 let orderData = null;
 let countdownTimer = null;
