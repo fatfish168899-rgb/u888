@@ -6,9 +6,10 @@ function resolveApiBaseUrl() {
         return '';
     }
     try {
-        const host = new URL(customApi).hostname.toLowerCase();
-        if (host === 'payusdt8.com' || host.endsWith('.payusdt8.com')) {
-            return customApi.replace(/\/+$/, '');
+        const u = new URL(customApi);
+        const host = u.hostname.toLowerCase();
+        if (u.protocol === 'https:' && (host === 'payusdt8.com' || host.endsWith('.payusdt8.com'))) {
+            return u.origin;
         }
     } catch (e) {}
     return '';
@@ -16,6 +17,7 @@ function resolveApiBaseUrl() {
 const API_BASE_URL = resolveApiBaseUrl();
 
 let orderData = null;
+let expireAtMs = 0;
 let countdownTimer = null;
 let statusTimer = null;
 let qrcode = null;
@@ -200,8 +202,9 @@ function renderUI() {
 
     // Setup countdown if pending
     if (!orderData.is_paid && !orderData.is_expired) {
-        let remains = orderData.remains;
+        expireAtMs = Date.now() + Math.max(0, Number(orderData.remains) || 0) * 1000;
         const renderTick = () => {
+            const remains = Math.max(0, Math.floor((expireAtMs - Date.now()) / 1000));
             if (remains <= 0) {
                 if (countdownTimer) {
                     clearInterval(countdownTimer);
@@ -215,7 +218,6 @@ function renderUI() {
             const s = remains % 60;
             const timeStr = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
             document.getElementById('countdown').innerText = `${languages[currentLang]['timer']} ${timeStr}`;
-            remains--;
         };
         renderTick();
         if (countdownTimer) clearInterval(countdownTimer);
@@ -258,19 +260,31 @@ async function fetchOrderData() {
             if (wasPending && (orderData.is_paid || orderData.is_expired)) {
                 // Status changed, update UI immediately
                 updateStateUI();
+            } else if (wasPending) {
+                expireAtMs = Date.now() + Math.max(0, Number(orderData.remains) || 0) * 1000;
             } else if (!wasPending) {
                 // First load
                 renderUI();
             }
         } else {
             if (!orderData) {
+                const spinner = document.querySelector('#loading-overlay .spinner-border');
+                if (spinner) spinner.style.display = 'none';
                 document.getElementById('loading-text').innerText = `Error: ${result.msg}`;
             }
         }
     } catch (err) {
         console.error("API Fetch Error:", err);
         if (!orderData) {
-            document.getElementById('loading-text').innerText = `Network Error. Please try again.`;
+            const spinner = document.querySelector('#loading-overlay .spinner-border');
+            if (spinner) spinner.style.display = 'none';
+            document.getElementById('loading-text').innerText = 'Network Error. Retrying...';
+            setTimeout(() => {
+                if (!orderData) {
+                    if (spinner) spinner.style.display = '';
+                    fetchOrderData();
+                }
+            }, 3000);
         }
     } finally {
         isFetching = false;
