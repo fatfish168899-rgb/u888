@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PayUSDT Secure Checkout</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet" integrity="sha384-blOohCVdhjmtROpu8+CfTnUWham9nkX7P7OZQMst+RUnhtoY/9qemFAkIKOYxDI3" crossorigin="anonymous">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
     <style>
         :root { --primary: #2563eb; --success: #059669; --warning: #d97706; }
         body { background: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; }
@@ -29,7 +29,7 @@
         .address-box:hover { background: #f8fafc; border-color: var(--primary); }
         
         .status-badge { display: inline-block; padding: 2px 10px; border-radius: 50px; font-size: 0.65rem; font-weight: 600; margin: 5px 0; }
-        .timer { font-size: 0.75rem; font-weight: 700; color: var(--warning); line-height: 1; }
+        .timer { font-size: 0.75rem; font-weight: 800; color: #dc2626; line-height: 1; }
         .overlay-status { position: absolute; inset: 0; background: rgba(255,255,255,0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; border-radius: 8px; display: none; }
         
         .copy-success-tip { position: absolute; background: #1e293b; color: white; padding: 3px 10px; border-radius: 4px; font-size: 0.65rem; bottom: 110%; left: 50%; transform: translateX(-50%); opacity: 0; transition: all 0.2s; pointer-events: none; z-index: 100; }
@@ -96,9 +96,9 @@
                     <div>
                         <div class="network-badge" id="network-badge"></div>
                     </div>
-                    <div class="timer" id="countdown" style="font-size: 0.7rem; margin: 0;">--:--</div>
+                    <div class="timer" id="countdown" style="font-size: 0.75rem; color: #dc2626; font-weight: 800; margin: 0;">--:--</div>
                     <div class="address-box p-1" style="background: transparent; border: 1px dashed #cbd5e1; margin: 0; text-align: center;" id="address_box">
-                        <div class="copy-success-tip" id="copy_tip" data-i18n="copied"></div>
+                        <div class="copy-success-tip" id="copy_tip" data-i18n="copied_success"></div>
                         <div class="mb-0 text-muted" style="font-size: 0.6rem;" data-i18n="copy_text"></div>
                         <div class="fw-bold text-dark" id="address_text" style="font-size: 0.7rem; line-height: 1.2;"></div>
                         <i class="fa-regular fa-copy mt-1 text-primary opacity-50" style="font-size: 0.7rem;"></i>
@@ -110,7 +110,7 @@
             <div class="guide-hint"><i class="fa-solid fa-2"></i> <span data-i18n="guide_step2"></span></div>
 
             <div class="amount-display mx-3 d-block" id="amount_copy_box">
-                <div class="copy-success-tip" id="amount_copy_tip" data-i18n="copied"></div>
+                <div class="copy-success-tip" id="amount_copy_tip" data-i18n="copied_success"></div>
                 <div style="font-size: 0.7rem; color: #f97316; margin-bottom: 2px; font-weight: 800; text-transform: uppercase;" data-i18n="amount_warn"></div>
                 <div class="d-flex align-items-center justify-content-center">
                     <span style="font-weight: 900; font-size: 1.4rem;" id="real_amount_text">--</span>
@@ -121,7 +121,7 @@
                         ≈ <span id="fiat_amount_text"></span>
                     </div>
                 </div>
-                <span class="copy-hint" id="copy_icon_box"><i class="fa-regular fa-copy"></i> <span data-i18n="copied"></span></span>
+                <span class="copy-hint" id="copy_icon_box"><i class="fa-regular fa-copy"></i> <span data-i18n="click_to_copy"></span></span>
             </div>
 
         </div>
@@ -143,7 +143,7 @@
         </div>
     </div>
 
-    <script src="lang.js"></script>
-    <script src="app.js?v=1.0"></script>
+    <script src="lang.js?v=1.0.3"></script>
+    <script src="app.js?v=1.0.3"></script>
 </body>
 </html>

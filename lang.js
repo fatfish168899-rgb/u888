@@ -7,7 +7,9 @@ const languages = {
         'confirmed': '已确认到账',
         'reorder': '请重新下单',
         'copy_text': '收款地址（点击复制）',
-        'copied': '点击复制',
+        'click_to_copy': '点击复制',
+        'copied_success': '已复制！',
+        'copied': '已复制！',
         'timer': '剩余支付时间',
         'order_id': '订单号',
         'amount_warn': '精准金额（必填）',
@@ -19,7 +21,7 @@ const languages = {
         'faq_a1': '请务必点击主界面或弹窗中的精准金额进行复制，少转或多扫都无法自动到账。',
         'faq_q2': '转错网络了怎么办？',
         'faq_a2': 'TRC20 与 ERC20 不互通，转错会导致资产丢失，请务必核对。',
-        'tip_gas': '⚠️ 请确保**转账金额**不含手续费 (Gas Fee)',
+        'tip_gas': '⚠️ 请确保转账金额不含手续费 (Gas Fee)',
         'tip_usdt_only': '⚠️ 仅支持 USDT 资产，误转其他币种将永久丢失',
         'tip_confirm_time': '⏳ 网络确认通常需要 1-3 分钟，请勿重复支付',
         'tip_title': '重要提示'
@@ -32,7 +34,9 @@ const languages = {
         'confirmed': 'Payment Confirmed',
         'reorder': 'Please re-order',
         'copy_text': 'Receive Address (Click to Copy)',
-        'copied': 'Click to Copy',
+        'click_to_copy': 'Click to Copy',
+        'copied_success': 'Copied!',
+        'copied': 'Copied!',
         'timer': 'Remaining Time',
         'order_id': 'Order No.',
         'amount_warn': 'Exact Amount (Required)',
@@ -44,7 +48,7 @@ const languages = {
         'faq_a1': 'Please copy the exact amount. Any deviation will cause auto-credit failure.',
         'faq_q2': 'Wrong network?',
         'faq_a2': 'TRC20 and ERC20 are not compatible. Assets may be lost if sent to wrong chain.',
-        'tip_gas': '⚠️ Ensure **Transfer Amount** excludes Gas Fee',
+        'tip_gas': '⚠️ Ensure Transfer Amount excludes Gas Fee',
         'tip_usdt_only': '⚠️ USDT Only. Other tokens will be lost forever',
         'tip_confirm_time': '⏳ Confirmation takes 1-3 mins. Do not pay twice',
         'tip_title': 'Important Notice'
@@ -57,7 +61,9 @@ const languages = {
         'confirmed': 'ยืนยันการรับเงินแล้ว',
         'reorder': 'กรุณาสั่งซื้อใหม่',
         'copy_text': 'ที่อยู่การรับเงิน (คลิกเพื่อคัดลอก)',
-        'copied': 'คลิกเพื่อคัดลอก',
+        'click_to_copy': 'คลิกเพื่อคัดลอก',
+        'copied_success': 'คัดลอกแล้ว!',
+        'copied': 'คัดลอกแล้ว!',
         'timer': 'เวลาชำระเงินที่เหลืออยู่',
         'order_id': 'หมายเลขคำสั่งซื้อ',
         'amount_warn': 'จำนวนเงินที่แน่นอน',
@@ -82,7 +88,9 @@ const languages = {
         'confirmed': 'បានបញ្ជាក់ការទទួលប្រាក់',
         'reorder': 'សូមបញ្ជាទិញម្តងទៀត',
         'copy_text': 'អាសយដ្ឋានទទួលប្រាក់ (ចុចដើម្បីចម្លង)',
-        'copied': 'ចុចដើម្បីចម្លង',
+        'click_to_copy': 'ចុចដើម្បីចម្លង',
+        'copied_success': 'បានចម្លង!',
+        'copied': 'បានចម្លង!',
         'timer': 'ពេលវេលាទូទាត់ដែលនៅសល់',
         'order_id': 'លេខបញ្ជាទិញ',
         'amount_warn': 'ចំនួនទឹកប្រាក់ពិតប្រាកដ',
@@ -107,6 +115,8 @@ const languages = {
         'confirmed': 'ငွေလက်ခံရရှိမှုကို အတည်ပြုပြီးပါပြီ',
         'reorder': 'ကျေးဇူးပြု၍ ပြန်လည်မှာယူပါ',
         'copy_text': 'လိပ်စာ (ကူးယူရန် နှိပ်ပါ)',
+        'click_to_copy': 'ကူးယူရန် နှိပ်ပါ',
+        'copied_success': 'ကူးယူပြီးပါပြီ',
         'copied': 'ကူးယူပြီးပါပြီ',
         'timer': 'ကျန်ရှိသော ငွေပေးချေမှု အချိန်',
         'order_id': 'အော်ဒါနံပါတ်',
@@ -179,5 +189,8 @@ function setLanguage(lang) {
         window.history.replaceState({}, '', `${window.location.pathname}?${urlParams}`);
         
         updateUITexts();
+        if (typeof renderStatusBox === 'function') {
+            renderStatusBox();
+        }
     }
 }

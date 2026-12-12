@@ -1,13 +1,29 @@
-
-const API_BASE_URL = 'https://u.payusdt8.com'; // Leave empty if hosting on same origin for testing
+// 接口地址来自支付链接的 api 参数，必须是 https，且主机名为 payusdt8.com 或以 .payusdt8.com 结尾。
+function resolveApiBaseUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const customApi = params.get('api_base') || params.get('api') || '';
+    if (!customApi.startsWith('https://')) {
+        return '';
+    }
+    try {
+        const host = new URL(customApi).hostname.toLowerCase();
+        if (host === 'payusdt8.com' || host.endsWith('.payusdt8.com')) {
+            return customApi.replace(/\/+$/, '');
+        }
+    } catch (e) {}
+    return '';
+}
+const API_BASE_URL = resolveApiBaseUrl();
 
 let orderData = null;
 let countdownTimer = null;
 let statusTimer = null;
 let qrcode = null;
+let autoCloseStarted = false;
+let isFetching = false;
 
 function copyToClipboard(text, tipId, isMainAmount = false) {
-    navigator.clipboard.writeText(text).then(() => {
+    const onCopied = () => {
         const tip = document.getElementById(tipId);
         if (!tip) return;
 
@@ -21,36 +37,58 @@ function copyToClipboard(text, tipId, isMainAmount = false) {
             setTimeout(() => {
                 box.style.background = "#fffbeb";
                 box.style.borderColor = "#fbbf24";
-                icon.innerHTML = '<i class="fa-regular fa-copy"></i> <span data-i18n="copied">' + languages[currentLang]['copied'] + '</span>';
+                icon.innerHTML = '<i class="fa-regular fa-copy"></i> <span data-i18n="click_to_copy">' + (languages[currentLang]['click_to_copy'] || languages[currentLang]['copied']) + '</span>';
             }, 1500);
         }
         setTimeout(() => tip.classList.remove('show'), 1500);
-    });
+    };
+    const fallbackCopy = () => {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) onCopied();
+        } catch (e) {}
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(onCopied).catch(fallbackCopy);
+    } else {
+        fallbackCopy();
+    }
 }
 
 function renderStatusBox() {
     const container = document.getElementById('status-container');
+    if (!container || !orderData) return;
     const L = languages[currentLang];
 
     if (orderData.is_paid) {
         container.innerHTML = `
             <div class="status-badge bg-success-subtle text-success border border-success-subtle">
-                <i class="fa-solid fa-circle-check me-1"></i> ${L['status_paid']}
+                <i class="fa-solid fa-circle-check me-1"></i> <span data-i18n="status_paid">${L['status_paid']}</span>
             </div>`;
     } else if (orderData.is_expired) {
         container.innerHTML = `
             <div class="status-badge bg-danger-subtle text-danger border border-danger-subtle">
-                <i class="fa-solid fa-clock me-1"></i> ${L['status_expired']}
+                <i class="fa-solid fa-clock me-1"></i> <span data-i18n="status_expired">${L['status_expired']}</span>
             </div>`;
     } else {
         container.innerHTML = `
             <div class="status-badge bg-primary-subtle text-primary border border-primary-subtle">
-                <i class="fa-solid fa-shield-halved me-1"></i> ${L['status_pending']}
+                <i class="fa-solid fa-shield-halved me-1"></i> <span data-i18n="status_pending">${L['status_pending']}</span>
             </div>`;
     }
 }
 
 function handleAutoClose() {
+    if (autoCloseStarted) return;
+    autoCloseStarted = true;
     let seconds = 5;
     const overlayText = document.getElementById('close_countdown');
     overlayText.style.display = 'block';
@@ -60,7 +98,7 @@ function handleAutoClose() {
         overlayText.innerText = tpl.replace('%s', seconds);
         if (seconds <= 0) {
             clearInterval(closeTimer);
-            if (orderData.return_url) {
+            if (orderData.return_url && /^https?:\/\//i.test(orderData.return_url)) {
                 window.location.href = orderData.return_url;
             } else {
                 window.close();
@@ -83,17 +121,35 @@ function updateStateUI() {
         if (orderData.is_paid) {
             icon.className = 'fa-solid fa-circle-check text-success fs-2 mb-1';
             text.className = 'fw-bold text-success';
+            text.setAttribute('data-i18n', 'confirmed');
             text.innerText = languages[currentLang]['confirmed'];
             handleAutoClose();
         } else {
             icon.className = 'fa-solid fa-circle-xmark text-danger fs-2 mb-1';
             text.className = 'fw-bold text-danger';
+            text.setAttribute('data-i18n', 'reorder');
             text.innerText = languages[currentLang]['reorder'];
         }
 
         // Stop timers
-        if (countdownTimer) clearInterval(countdownTimer);
-        if (statusTimer) clearInterval(statusTimer);
+        if (countdownTimer) {
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+        }
+        if (statusTimer) {
+            clearTimeout(statusTimer);
+            statusTimer = null;
+        }
+    }
+}
+
+function scheduleNextPoll() {
+    if (statusTimer) {
+        clearTimeout(statusTimer);
+        statusTimer = null;
+    }
+    if (orderData && !orderData.is_paid && !orderData.is_expired) {
+        statusTimer = setTimeout(fetchOrderData, 3000);
     }
 }
 
@@ -121,15 +177,19 @@ function renderUI() {
     badge.className = `network-badge ${orderData.network === 'ERC20' ? 'network-erc' : 'network-trc'}`;
 
     // Generate QR
-    if (!qrcode) {
-        qrcode = new QRCode(document.getElementById("qrcode_box"), {
-            text: orderData.pay_address,
-            width: 120,
-            height: 120,
-            colorDark: "#1e293b",
-            colorLight: "#ffffff",
-            correctLevel: 0
-        });
+    if (!qrcode && typeof QRCode !== 'undefined') {
+        try {
+            qrcode = new QRCode(document.getElementById("qrcode_box"), {
+                text: orderData.pay_address,
+                width: 120,
+                height: 120,
+                colorDark: "#1e293b",
+                colorLight: "#ffffff",
+                correctLevel: 0
+            });
+        } catch (e) {
+            console.error('QRCode render failed:', e);
+        }
     }
 
     // Attach click events
@@ -141,10 +201,14 @@ function renderUI() {
     // Setup countdown if pending
     if (!orderData.is_paid && !orderData.is_expired) {
         let remains = orderData.remains;
-        countdownTimer = setInterval(() => {
+        const renderTick = () => {
             if (remains <= 0) {
-                clearInterval(countdownTimer);
-                location.reload();
+                if (countdownTimer) {
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                }
+                document.getElementById('countdown').innerText = `${languages[currentLang]['timer']} 00:00`;
+                fetchOrderData();
                 return;
             }
             const m = Math.floor(remains / 60);
@@ -152,24 +216,39 @@ function renderUI() {
             const timeStr = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
             document.getElementById('countdown').innerText = `${languages[currentLang]['timer']} ${timeStr}`;
             remains--;
-        }, 1000);
+        };
+        renderTick();
+        if (countdownTimer) clearInterval(countdownTimer);
+        countdownTimer = setInterval(renderTick, 1000);
 
-        // Setup polling
-        statusTimer = setInterval(fetchOrderData, 3000);
+        // Setup serial polling (prevents overlapping in-flight fetches)
+        scheduleNextPoll();
     }
 }
 
 async function fetchOrderData() {
+    if (isFetching) return;
     const urlParams = new URLSearchParams(window.location.search);
     const orderNo = urlParams.get('order_no');
+    const token = urlParams.get('token') || '';
 
     if (!orderNo) {
         document.getElementById('loading-text').innerText = 'Error: Invalid Order (Missing order_no)';
         return;
     }
 
+    if (!API_BASE_URL) {
+        document.getElementById('loading-text').innerText = 'Error: Invalid API address';
+        return;
+    }
+
+    isFetching = true;
     try {
-        const res = await fetch(`${API_BASE_URL}/api_checkout.php?order_no=${orderNo}`);
+        const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+        const res = await fetch(`${API_BASE_URL}/api_checkout.php?order_no=${encodeURIComponent(orderNo)}${tokenParam}`);
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
         const result = await res.json();
 
         if (result.code === 200) {
@@ -193,6 +272,9 @@ async function fetchOrderData() {
         if (!orderData) {
             document.getElementById('loading-text').innerText = `Network Error. Please try again.`;
         }
+    } finally {
+        isFetching = false;
+        scheduleNextPoll();
     }
 }
 
